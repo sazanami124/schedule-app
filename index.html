@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>部活予定確認</title>
+
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">🏃</div>
+      <div>
+        <div class="title">部活予定確認</div>
+        <div class="subtitle" id="clubName">未参加</div>
+      </div>
+    </div>
+
+    <!-- ✅上部は「☰」だけにしてスッキリ -->
+    <div class="top-actions">
+      <button class="btn ghost" id="menuBtn" title="メニュー">☰</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ログイン -->
+    <section id="screenAuth" class="card">
+      <h2>Googleアカウントと連携してください</h2>
+      <p class="muted">部活予定を共有するためにログインが必要です。</p>
+      <button class="btn primary" id="loginBtn">Googleでログイン</button>
+    </section>
+
+    <!-- 初回設定（部活作成 or 参加） -->
+    <section id="screenOnboarding" class="card hidden">
+      <h2>最初に部活（グループ）を設定</h2>
+
+      <div class="grid2">
+        <div class="panel">
+          <h3>① 部長（作成する）</h3>
+          <label class="label">部活名</label>
+          <input class="input" id="newClubName" placeholder="例：サッカー部" />
+          <button class="btn primary" id="createClubBtn">部活を作成</button>
+          <p class="muted small">作成者は「部長」になります。作成後に表示される招待コードを部員へ共有してください。</p>
+        </div>
+
+        <div class="panel">
+          <h3>② 部員（参加する）</h3>
+          <label class="label">招待コード</label>
+          <input class="input" id="joinCodeInput" placeholder="例：A7K2Q9" />
+          <button class="btn" id="joinClubBtn">この部活に参加</button>
+          <p class="muted small">部長から受け取った招待コードを入力してください。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- アプリ本体 -->
+    <section id="screenApp" class="hidden">
+      <div class="layout">
+        <!-- カレンダー -->
+        <section class="card">
+          <div class="row space">
+            <h2>カレンダー</h2>
+            <div class="row">
+              <button class="btn ghost" id="prevMonthBtn">◀</button>
+              <div class="monthLabel" id="monthLabel"></div>
+              <button class="btn ghost" id="nextMonthBtn">▶</button>
+            </div>
+          </div>
+
+          <div class="calendar">
+            <div class="dow">日</div><div class="dow">月</div><div class="dow">火</div>
+            <div class="dow">水</div><div class="dow">木</div><div class="dow">金</div>
+            <div class="dow">土</div>
+            <div id="calendarGrid" class="calendarGrid"></div>
+          </div>
+
+          <hr class="sep" />
+
+          <div class="row space">
+            <h3 id="selectedDateTitle">日付を選択してください</h3>
+            <div class="badge" id="todayBadge"></div>
+          </div>
+
+          <div id="dayEvents" class="list"></div>
+        </section>
+
+        <!-- 直近予定 / メンバー -->
+        <section class="card">
+          <div class="row space">
+            <h2>直近の予定</h2>
+            <div class="tabs">
+              <button class="chip active" data-tab="upcoming">予定</button>
+              <button class="chip" data-tab="members">メンバー</button>
+            </div>
+          </div>
+
+          <div id="tabUpcoming" class="tab">
+            <div id="upcomingList" class="list"></div>
+          </div>
+
+          <div id="tabMembers" class="tab hidden">
+            <div class="row space">
+              <div class="muted small">部長のみ追加・削除ができます</div>
+              <button class="btn ghost hidden" id="addMemberBtn">＋追加</button>
+            </div>
+            <div id="membersList" class="list"></div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <!-- メニュー -->
+  <div id="menuOverlay" class="overlay hidden"></div>
+  <aside id="menu" class="menu hidden" aria-hidden="true">
+    <div class="menuHeader">
+      <div>
+        <div class="menuTitle">メニュー</div>
+        <div class="muted small" id="roleLabel"></div>
+      </div>
+      <button class="btn ghost" id="closeMenuBtn">✕</button>
+    </div>
+
+    <div class="menuBody">
+
+      <!-- ✅追加：アカウント/通知を全部ここへ -->
+      <div class="block">
+        <div class="label">アカウント</div>
+
+        <div class="row space">
+          <span id="myNameLabel" class="muted small">-</span>
+          <button class="btn ghost hidden" id="profileBtn" title="表示名を変更">名前変更</button>
+        </div>
+
+        <div class="row" style="margin-top:10px; flex-wrap:wrap;">
+          <div class="row space">
+  <span>通知</span>
+
+  <label class="switch">
+    <input type="checkbox" id="pushToggle">
+    <span class="slider"></span>
+  </label>
+</div>
+
+          <button class="btn" id="authBtn">ログイン</button>
+        </div>
+
+        <div class="row" style="margin-top:10px;">
+          <img id="avatar" class="avatar hidden" alt="user" />
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="label">招待コード（共有用）</div>
+        <div class="row space">
+          <code id="joinCode" class="code"></code>
+          <button class="btn ghost" id="copyJoinCodeBtn">コピー</button>
+        </div>
+        <div class="muted small">※部員はこのコードで参加します</div>
+      </div>
+
+      <div class="block leaderOnly hidden">
+        <div class="label">部活名の変更（部長のみ）</div>
+        <div class="row">
+          <input class="input" id="clubNameInput" placeholder="部活名" />
+          <button class="btn" id="updateClubNameBtn">更新</button>
+        </div>
+      </div>
+
+      <div class="block leaderOnly hidden">
+        <div class="label">予定の追加（部長のみ）</div>
+
+        <label class="label">カテゴリ（必須）</label>
+        <select class="input" id="newEventCategory">
+          <option value="">選択してください</option>
+          <option value="practice">練習</option>
+          <option value="match">試合</option>
+          <option value="meeting">ミーティング</option>
+          <option value="other">その他</option>
+        </select>
+
+        <label class="label">予定名（必須）</label>
+        <input class="input" id="newEventTitle" placeholder="例：通常練習" />
+
+        <label class="label">日付（必須）</label>
+        <input class="input" id="newEventDate" type="date" />
+
+        <div class="row">
+          <div style="flex:1">
+            <label class="label">開始時間（必須）</label>
+            <input class="input" id="newEventStart" type="time" />
+          </div>
+          <div style="flex:1">
+            <label class="label">終了予定時間（必須）</label>
+            <input class="input" id="newEventEnd" type="time" />
+          </div>
+        </div>
+
+        <label class="label">場所（必須）</label>
+        <input class="input" id="newEventLocation" />
+
+        <label class="label">メモ（必須）</label>
+        <textarea class="input" id="newEventMemo" rows="3"></textarea>
+
+        <div class="row end">
+          <button class="btn primary" id="addEventBtn">追加</button>
+        </div>
+      </div>
+
+      <div class="block">
+        <button class="btn danger" id="logoutBtn">ログアウト</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 未定理由モーダル -->
+  <div id="modalOverlay" class="overlay hidden"></div>
+  <div id="modal" class="modal hidden">
+    <div class="row space">
+      <h3>未定理由を入力</h3>
+      <button class="btn ghost" id="closeModalBtn">✕</button>
+    </div>
+    <div class="muted small" id="modalEventTitle"></div>
+    <textarea class="input" id="maybeReasonInput" rows="4"></textarea>
+    <div class="row end">
+      <button class="btn" id="saveMaybeBtn">保存</button>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
